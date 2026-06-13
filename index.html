@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Interview Simulator with Emotion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            dark: { 50:'#f8fafc',100:'#f1f5f9',200:'#e2e8f0',300:'#cbd5e1',400:'#94a3b8',500:'#64748b',600:'#475569',700:'#334155',800:'#1e293b',900:'#0f172a',950:'#020617' },
+            accent: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a' },
+            emerald: { 400:'#34d399',500:'#10b981',600:'#059669' },
+            amber: { 400:'#fbbf24',500:'#f59e0b' },
+            rose: { 400:'#fb7185',500:'#f43f5e' },
+            violet: { 400:'#a78bfa',500:'#8b5cf6' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #0f172a; color: #e2e8f0; overflow-x: hidden; }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    /* Animations */
+    @keyframes fadeInUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+    @keyframes pulse-ring { 0% { transform:scale(0.8); opacity:1; } 100% { transform:scale(2.2); opacity:0; } }
+    @keyframes typing { 0%,60%,100% { transform:translateY(0); } 30% { transform:translateY(-8px); } }
+    @keyframes slideIn { from { opacity:0; transform:translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes scaleIn { from { opacity:0; transform:scale(0.9); } to { opacity:1; transform:scale(1); } }
+    @keyframes breathe { 0%,100% { transform:scale(1); } 50% { transform:scale(1.05); } }
+    @keyframes wave { 0% { transform:scaleY(0.3); } 100% { transform:scaleY(1); } }
+    @keyframes glow { 0%,100% { box-shadow:0 0 20px rgba(59,130,246,0.3); } 50% { box-shadow:0 0 40px rgba(59,130,246,0.6); } }
+
+    .animate-fadeInUp { animation: fadeInUp 0.6s ease-out forwards; }
+    .animate-fadeIn { animation: fadeIn 0.4s ease-out forwards; }
+    .animate-slideIn { animation: slideIn 0.4s ease-out forwards; }
+    .animate-scaleIn { animation: scaleIn 0.3s ease-out forwards; }
+    .animate-glow { animation: glow 2s ease-in-out infinite; }
+
+    .delay-100 { animation-delay: 0.1s; }
+    .delay-200 { animation-delay: 0.2s; }
+    .delay-300 { animation-delay: 0.3s; }
+    .delay-400 { animation-delay: 0.4s; }
+
+    /* Glass morphism */
+    .glass { background: rgba(30,41,59,0.6); backdrop-filter: blur(20px); border: 1px solid rgba(71,85,105,0.3); }
+    .glass-light { background: rgba(30,41,59,0.4); backdrop-filter: blur(12px); border: 1px solid rgba(71,85,105,0.2); }
+
+    /* Emotion indicator */
+    .emotion-bar { transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+
+    /* Typing indicator */
+    .typing-dot { width:8px; height:8px; border-radius:50%; background:#60a5fa; display:inline-block; animation: typing 1.4s infinite; }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Pulse ring for recording */
+    .pulse-ring { animation: pulse-ring 1.5s cubic-bezier(0.215,0.61,0.355,1) infinite; }
+
+    /* Wave bars for voice */
+    .wave-bar { width: 3px; border-radius: 3px; background: #3b82f6; animation: wave 0.8s ease-in-out infinite alternate; }
+
+    /* Chat message styles */
+    .chat-msg { animation: slideIn 0.4s ease-out forwards; }
+
+    /* Score circle */
+    .score-circle { transition: stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1); }
+
+    /* Hover effects */
+    .hover-card { transition: all 0.3s ease; }
+    .hover-card:hover { transform: translateY(-2px); box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+
+    /* Background particles */
+    .bg-grid { background-image: radial-gradient(rgba(59,130,246,0.1) 1px, transparent 1px); background-size: 40px 40px; }
+
+    /* Gradient text */
+    .gradient-text { background: linear-gradient(135deg, #60a5fa, #a78bfa, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+    /* Textarea */
+    textarea:focus { outline: none; box-shadow: 0 0 0 2px rgba(59,130,246,0.5); }
+
+    /* Progress bar shimmer */
+    .shimmer { position:relative; overflow:hidden; }
+    .shimmer::after { content:''; position:absolute; top:0; left:-100%; width:100%; height:100%; background:linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); animation: shimmer 2s infinite; }
+    @keyframes shimmer { 100% { left:100%; } }
+
+    .screen { display: none; }
+    .screen.active { display: flex; }
+  </style>
+</head>
+<body class="min-h-screen bg-grid">
+
+  <!-- ===================== WELCOME SCREEN ===================== -->
+  <div id="welcome-screen" class="screen active flex-col items-center justify-center min-h-screen px-4">
+    <div class="text-center max-w-2xl mx-auto">
+      <!-- Logo -->
+      <div class="mb-8 animate-fadeInUp">
+        <div class="w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-accent-500 to-violet-500 flex items-center justify-center mb-6 animate-glow">
+          <i data-lucide="brain" class="w-10 h-10 text-white"></i>
+        </div>
+        <h1 class="text-4xl md:text-6xl font-bold mb-4 gradient-text">AI Interview Simulator</h1>
+        <p class="text-lg md:text-xl text-dark-400 max-w-lg mx-auto">Practice interviews with real-time emotion analysis. Get feedback on your confidence, tone, and communication style.</p>
+      </div>
+
+      <!-- Features -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 animate-fadeInUp delay-200" style="opacity:0">
+        <div class="glass rounded-xl p-5 hover-card">
+          <div class="w-10 h-10 rounded-lg bg-accent-500/20 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="message-square" class="w-5 h-5 text-accent-400"></i>
+          </div>
+          <h3 class="font-semibold mb-1">Smart Questions</h3>
+          <p class="text-sm text-dark-400">AI-generated questions tailored to your role</p>
+        </div>
+        <div class="glass rounded-xl p-5 hover-card">
+          <div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="heart-pulse" class="w-5 h-5 text-emerald-400"></i>
+          </div>
+          <h3 class="font-semibold mb-1">Emotion Analysis</h3>
+          <p class="text-sm text-dark-400">Real-time sentiment & emotion detection</p>
+        </div>
+        <div class="glass rounded-xl p-5 hover-card">
+          <div class="w-10 h-10 rounded-lg bg-violet-500/20 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="bar-chart-3" class="w-5 h-5 text-violet-400"></i>
+          </div>
+          <h3 class="font-semibold mb-1">Detailed Reports</h3>
+          <p class="text-sm text-dark-400">Comprehensive performance analytics</p>
+        </div>
+      </div>
+
+      <!-- Setup Form -->
+      <div class="glass rounded-2xl p-6 md:p-8 max-w-md mx-auto animate-fadeInUp delay-300" style="opacity:0">
+        <h2 class="text-xl font-bold mb-5">Setup Your Interview</h2>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-dark-300 mb-1.5">Your Name</label>
+            <input id="input-name" type="text" placeholder="Enter your name" class="w-full bg-dark-800/60 border border-dark-600 rounded-lg px-4 py-2.5 text-dark-200 placeholder-dark-500 focus:outline-none focus:border-accent-500 transition-colors" value="">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-300 mb-1.5">Job Role</label>
+            <select id="input-role" class="w-full bg-dark-800/60 border border-dark-600 rounded-lg px-4 py-2.5 text-dark-200 focus:outline-none focus:border-accent-500 transition-colors">
+              <option value="software-engineer">Software Engineer</option>
+              <option value="product-manager">Product Manager</option>
+              <option value="data-scientist">Data Scientist</option>
+              <option value="ux-designer">UX Designer</option>
+              <option value="marketing-manager">Marketing Manager</option>
+              <option value="project-manager">Project Manager</option>
+              <option value="sales-representative">Sales Representative</option>
+              <option value="business-analyst">Business Analyst</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-300 mb-1.5">Difficulty Level</label>
+            <div class="flex gap-2">
+              <button onclick="selectDifficulty(this,'easy')" class="diff-btn flex-1 py-2 rounded-lg border border-dark-600 text-sm font-medium transition-all hover:border-emerald-500 hover:text-emerald-400" data-level="easy">Easy</button>
+              <button onclick="selectDifficulty(this,'medium')" class="diff-btn flex-1 py-2 rounded-lg border border-accent-500 text-accent-400 text-sm font-medium transition-all bg-accent-500/10" data-level="medium">Medium</button>
+              <button onclick="selectDifficulty(this,'hard')" class="diff-btn flex-1 py-2 rounded-lg border border-dark-600 text-sm font-medium transition-all hover:border-rose-500 hover:text-rose-400" data-level="hard">Hard</button>
+            </div>
+          </div>
+          <button onclick="startInterview()" class="w-full bg-gradient-to-r from-accent-500 to-violet-500 hover:from-accent-600 hover:to-violet-600 text-white font-semibold py-3 rounded-xl transition-all transform hover:scale-[1.02] active:scale-[0.98] mt-2">
+            Start Interview 🚀
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== INTERVIEW SCREEN ===================== -->
+  <div id="interview-screen" class="screen flex-col min-h-screen">
+    <!-- Top Bar -->
+    <header class="glass-light sticky top-0 z-50 px-4 py-3">
+      <div class="max-w-6xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-500 to-violet-500 flex items-center justify-center">
+            <i data-lucide="brain" class="w-4 h-4 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-sm font-bold">AI Interview</h1>
+            <p class="text-xs text-dark-400" id="header-role">Software Engineer</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-2 text-sm">
+            <i data-lucide="clock" class="w-4 h-4 text-dark-400"></i>
+            <span id="timer" class="font-mono text-dark-300">00:00</span>
+          </div>
+          <div class="flex items-center gap-2 text-sm">
+            <span class="text-dark-400">Q:</span>
+            <span id="question-counter" class="font-semibold text-accent-400">1/8</span>
+          </div>
+          <button onclick="endInterviewEarly()" class="text-dark-400 hover:text-rose-400 transition-colors p-1" title="End Interview">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <!-- Progress Bar -->
+      <div class="max-w-6xl mx-auto mt-2">
+        <div class="h-1 bg-dark-700 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-accent-500 to-violet-500 rounded-full transition-all duration-500 shimmer" style="width:0%"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1 flex flex-col lg:flex-row max-w-6xl mx-auto w-full p-4 gap-4">
+      <!-- Left: Chat Area -->
+      <div class="flex-1 flex flex-col min-h-0">
+        <!-- Chat Messages -->
+        <div id="chat-container" class="flex-1 overflow-y-auto space-y-4 mb-4 pr-1" style="max-height: calc(100vh - 280px);">
+          <!-- Messages will be injected here -->
+        </div>
+
+        <!-- Input Area -->
+        <div class="glass rounded-xl p-3">
+          <div class="flex gap-2">
+            <textarea id="response-input" rows="2" placeholder="Type your response here..." class="flex-1 bg-dark-800/40 border border-dark-600 rounded-lg px-4 py-2.5 text-dark-200 placeholder-dark-500 resize-none text-sm transition-all focus:border-accent-500" onkeydown="handleKeyDown(event)"></textarea>
+            <div class="flex flex-col gap-2">
+              <button onclick="toggleVoiceInput()" id="voice-btn" class="flex-1 flex items-center justify-center bg-dark-700 hover:bg-dark-600 border border-dark-600 rounded-lg transition-all p-2" title="Voice Input">
+                <i data-lucide="mic" class="w-5 h-5 text-dark-300"></i>
+              </button>
+              <button onclick="submitResponse()" id="send-btn" class="flex-1 flex items-center justify-center bg-gradient-to-r from-accent-500 to-violet-500 hover:from-accent-600 hover:to-violet-600 rounded-lg transition-all p-2 transform hover:scale-105 active:scale-95" title="Send Response">
+                <i data-lucide="send" class="w-5 h-5 text-white"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2">
+            <div id="voice-status" class="text-xs text-dark-500 hidden">
+              <span class="flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+                Listening...
+              </span>
+            </div>
+            <div id="emotion-preview" class="text-xs text-dark-500"></div>
+            <span class="text-xs text-dark-500">Press Enter to send</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Emotion Panel -->
+      <div class="lg:w-80 flex flex-col gap-4">
+        <!-- Current Emotion -->
+        <div class="glass rounded-xl p-5">
+          <h3 class="text-sm font-semibold text-dark-300 mb-4 flex items-center gap-2">
+            <i data-lucide="heart-pulse" class="w-4 h-4 text-emerald-400"></i>
+            Emotion Analysis
+          </h3>
+          <div id="current-emotion" class="text-center mb-4">
+            <div id="emotion-emoji" class="text-5xl mb-2">😐</div>
+            <p id="emotion-label" class="text-lg font-bold text-dark-200">Neutral</p>
+            <p id="emotion-confidence" class="text-xs text-dark-400">Waiting for response...</p>
+          </div>
+          <div class="space-y-3" id="emotion-bars">
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-dark-400">Confidence</span><span id="bar-confidence" class="text-emerald-400 font-medium">0%</span></div>
+              <div class="h-2 bg-dark-700 rounded-full overflow-hidden"><div id="bar-confidence-fill" class="emotion-bar h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-dark-400">Enthusiasm</span><span id="bar-enthusiasm" class="text-amber-400 font-medium">0%</span></div>
+              <div class="h-2 bg-dark-700 rounded-full overflow-hidden"><div id="bar-enthusiasm-fill" class="emotion-bar h-full bg-gradient-to-r from-amber-500 to-amber-400 rounded-full" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-dark-400">Nervousness</span><span id="bar-nervousness" class="text-rose-400 font-medium">0%</span></div>
+              <div class="h-2 bg-dark-700 rounded-full overflow-hidden"><div id="bar-nervousness-fill" class="emotion-bar h-full bg-gradient-to-r from-rose-500 to-rose-400 rounded-full" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-dark-400">Clarity</span><span id="bar-clarity" class="text-accent-400 font-medium">0%</span></div>
+              <div class="h-2 bg-dark-700 rounded-full overflow-hidden"><div id="bar-clarity-fill" class="emotion-bar h-full bg-gradient-to-r from-accent-500 to-accent-400 rounded-full" style="width:0%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1"><span class="text-dark-400">Positivity</span><span id="bar-positivity" class="text-violet-400 font-medium">0%</span></div>
+              <div class="h-2 bg-dark-700 rounded-full overflow-hidden"><div id="bar-positivity-fill" class="emotion-bar h-full bg-gradient-to-r from-violet-500 to-violet-400 rounded-full" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="glass rounded-xl p-5">
+          <h3 class="text-sm font-semibold text-dark-300 mb-3 flex items-center gap-2">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400"></i>
+            Interview Tip
+          </h3>
+          <p id="current-tip" class="text-sm text-dark-400 leading-relaxed">Maintain eye contact and speak clearly. Use specific examples from your experience to back up your answers.</p>
+        </div>
+
+        <!-- Emotion Timeline (mini chart) -->
+        <div class="glass rounded-xl p-5">
+          <h3 class="text-sm font-semibold text-dark-300 mb-3 flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-accent-400"></i>
+            Emotion Timeline
+          </h3>
+          <canvas id="emotion-chart" height="120"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS SCREEN ===================== -->
+  <div id="results-screen" class="screen flex-col items-center min-h-screen px-4 py-8">
+    <div class="max-w-4xl mx-auto w-full">
+      <!-- Header -->
+      <div class="text-center mb-8 animate-fadeInUp">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-accent-500 flex items-center justify-center mb-4">
+          <i data-lucide="trophy" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-3xl md:text-4xl font-bold mb-2">Interview Complete!</h1>
+        <p class="text-dark-400" id="results-subtitle">Here's your comprehensive performance report</p>
+      </div>
+
+      <!-- Score Card -->
+      <div class="glass rounded-2xl p-6 md:p-8 mb-6 animate-fadeInUp delay-100" style="opacity:0">
+        <div class="flex flex-col md:flex-row items-center gap-8">
+          <div class="relative">
+            <svg width="160" height="160" viewBox="0 0 160 160">
+              <circle cx="80" cy="80" r="70" fill="none" stroke="#1e293b" stroke-width="10"/>
+              <circle id="score-ring" cx="80" cy="80" r="70" fill="none" stroke="url(#scoreGradient)" stroke-width="10" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="440" transform="rotate(-90 80 80)" class="score-circle"/>
+              <defs>
+                <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#3b82f6"/>
+                  <stop offset="100%" stop-color="#8b5cf6"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="overall-score" class="text-4xl font-bold gradient-text">0</span>
+              <span class="text-xs text-dark-400">/ 100</span>
+            </div>
+          </div>
+          <div class="flex-1 text-center md:text-left">
+            <h2 class="text-2xl font-bold mb-1" id="score-label">Good Performance</h2>
+            <p class="text-dark-400 mb-4" id="score-description">You demonstrated solid interview skills with room for improvement.</p>
+            <div class="flex flex-wrap gap-2 justify-center md:justify-start" id="score-badges"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 animate-fadeInUp delay-200" style="opacity:0">
+        <div class="glass rounded-xl p-4 text-center">
+          <i data-lucide="message-square" class="w-5 h-5 text-accent-400 mx-auto mb-2"></i>
+          <p id="stat-questions" class="text-2xl font-bold">0</p>
+          <p class="text-xs text-dark-400">Questions</p>
+        </div>
+        <div class="glass rounded-xl p-4 text-center">
+          <i data-lucide="clock" class="w-5 h-5 text-emerald-400 mx-auto mb-2"></i>
+          <p id="stat-duration" class="text-2xl font-bold">0:00</p>
+          <p class="text-xs text-dark-400">Duration</p>
+        </div>
+        <div class="glass rounded-xl p-4 text-center">
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-400 mx-auto mb-2"></i>
+          <p id="stat-words" class="text-2xl font-bold">0</p>
+          <p class="text-xs text-dark-400">Words Spoken</p>
+        </div>
+        <div class="glass rounded-xl p-4 text-center">
+          <i data-lucide="heart" class="w-5 h-5 text-rose-400 mx-auto mb-2"></i>
+          <p id="stat-avg-emotion" class="text-2xl font-bold">--</p>
+          <p class="text-xs text-dark-400">Avg. Emotion</p>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 animate-fadeInUp delay-300" style="opacity:0">
+        <div class="glass rounded-xl p-5">
+          <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-accent-400"></i>
+            Emotion Breakdown
+          </h3>
+          <canvas id="result-radar-chart" height="220"></canvas>
+        </div>
+        <div class="glass rounded-xl p-5">
+          <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
+            Confidence Over Time
+          </h3>
+          <canvas id="result-line-chart" height="220"></canvas>
+        </div>
+      </div>
+
+      <!-- Question Review -->
+      <div class="glass rounded-xl p-5 md:p-6 mb-6 animate-fadeInUp delay-400" style="opacity:0">
+        <h3 class="text-sm font-semibold mb-4 flex items-center gap-2">
+          <i data-lucide="list" class="w-4 h-4 text-violet-400"></i>
+          Question-by-Question Review
+        </h3>
+        <div id="question-review" class="space-y-3"></div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-center animate-fadeInUp delay-400" style="opacity:0">
+        <button onclick="restartInterview()" class="bg-gradient-to-r from-accent-500 to-violet-500 hover:from-accent-600 hover:to-violet-600 text-white font-semibold py-3 px-8 rounded-xl transition-all transform hover:scale-[1.02] active:scale-[0.98]">
+          Try Again 🔄
+        </button>
+        <button onclick="goHome()" class="glass hover:bg-dark-700 text-dark-200 font-semibold py-3 px-8 rounded-xl transition-all">
+          Back to Home 🏠
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
